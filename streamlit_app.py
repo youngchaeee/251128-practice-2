@@ -1,151 +1,83 @@
 import streamlit as st
-import pandas as pd
-import math
-from pathlib import Path
 
-# Set the title and favicon that appear in the Browser's tab bar.
-st.set_page_config(
-    page_title='GDP dashboard',
-    page_icon=':earth_americas:', # This is an emoji shortcode. Could be a URL too.
-)
+# Title
+st.title("🧮 초등 수학: 곱셈구구 학습 앱")
 
-# -----------------------------------------------------------------------------
-# Declare some useful functions.
+st.write("이 앱은 막대모형으로 곱셈을 이해하고, 한 자리 수 곱셈 문제를 풀어볼 수 있도록 만들어졌습니다.")
 
-@st.cache_data
-def get_gdp_data():
-    """Grab GDP data from a CSV file.
+# Section 0: 예시로 보는 곱셈 막대모형
+st.write("곱셈은 **같은 수를 여러 번 더하는 것**이라는 원리에서 시작해요. 막대모형은 이 원리를 눈으로 볼 수 있게 도와줘요!")
 
-    This uses caching to avoid having to read the file every time. If we were
-    reading from an HTTP endpoint instead of a file, it's a good idea to set
-    a maximum age to the cache with the TTL argument: @st.cache_data(ttl='1d')
-    """
+# 곱셈의 원리 설명
+st.header("🔍 곱셈의 원리 이해하기")
+st.write("""
+- 곱셈은 **반복되는 덧셈**이에요. 예를 들어 3 x 4는 4를 세 번 더하는 것, 즉 **4 + 4 + 4**와 같아요.
+- 막대모형에서는 한 줄이 하나의 더해지는 수(피승수), 줄의 개수가 곱해지는 수(승수)를 의미해요.
+- 그래서 곱셈은 '가로 × 세로 = 전체 칸 수'로 볼 수 있어요!
+""")
 
-    # Instead of a CSV on disk, you could read from an HTTP endpoint here too.
-    DATA_FILENAME = Path(__file__).parent/'data/gdp_data.csv'
-    raw_gdp_df = pd.read_csv(DATA_FILENAME)
+st.write("아래 예시를 보면서 곱셈이 반복 덧셈이라는 사실을 직접 확인해봐요!")
 
-    MIN_YEAR = 1960
-    MAX_YEAR = 2022
+# Section 0: 예시로 보는 곱셈 막대모형 (계속)
+st.header("0. 예시로 보는 곱셈 막대모형")
 
-    # The data above has columns like:
-    # - Country Name
-    # - Country Code
-    # - [Stuff I don't care about]
-    # - GDP for 1960
-    # - GDP for 1961
-    # - GDP for 1962
-    # - ...
-    # - GDP for 2022
-    #
-    # ...but I want this instead:
-    # - Country Name
-    # - Country Code
-    # - Year
-    # - GDP
-    #
-    # So let's pivot all those year-columns into two: Year and GDP
-    gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
-        [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
-        'Year',
-        'GDP',
-    )
+examples = [(2,3),(3,4),(9,9)]
+for x,y in examples:
+    st.subheader(f"예시: {x} x {y}")
+    for i in range(x):
+        st.write("🟩 " * y)
+    st.write(f"결과: **{x*y}**")
 
-    # Convert years from string to integers
-    gdp_df['Year'] = pd.to_numeric(gdp_df['Year'])
+# Section 1: 막대모형 시각화
+st.header("1. 막대모형으로 곱셈 이해하기")
 
-    return gdp_df
+a = st.number_input("첫 번째 수를 선택하세요 (1~9)", min_value=1, max_value=9, value=3)
+b = st.number_input("두 번째 수를 선택하세요 (1~9)", min_value=1, max_value=9, value=4)
 
-gdp_df = get_gdp_data()
+st.subheader(f"막대모형: {a} x {b}")
 
-# -----------------------------------------------------------------------------
-# Draw the actual page
+# Display blocks visually (grouped)
+st.write("### 묶어서 보기")
+grouped = [["🟦" for _ in range(b)] for __ in range(a)]
 
-# Set the title that appears at the top of the page.
-'''
-# :earth_americas: GDP dashboard
+for row in grouped:
+    st.write(" ".join(row))
 
-Browse GDP data from the [World Bank Open Data](https://data.worldbank.org/) website. As you'll
-notice, the data only goes to 2022 right now, and datapoints for certain years are often missing.
-But it's otherwise a great (and did I mention _free_?) source of data.
-'''
+st.write(f"➡️ {a}줄이 {b}개씩, 즉 {a} × {b} 입니다.")
+for i in range(a):
+    st.write("🟦 " * b)
 
-# Add some spacing
-''
-''
-
-min_value = gdp_df['Year'].min()
-max_value = gdp_df['Year'].max()
-
-from_year, to_year = st.slider(
-    'Which years are you interested in?',
-    min_value=min_value,
-    max_value=max_value,
-    value=[min_value, max_value])
-
-countries = gdp_df['Country Code'].unique()
-
-if not len(countries):
-    st.warning("Select at least one country")
-
-selected_countries = st.multiselect(
-    'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
-
-''
-''
-''
-
-# Filter the data
-filtered_gdp_df = gdp_df[
-    (gdp_df['Country Code'].isin(selected_countries))
-    & (gdp_df['Year'] <= to_year)
-    & (from_year <= gdp_df['Year'])
-]
-
-st.header('GDP over time', divider='gray')
-
-''
-
-st.line_chart(
-    filtered_gdp_df,
-    x='Year',
-    y='GDP',
-    color='Country Code',
-)
-
-''
-''
+st.write(f"결과: **{a*b}**")
 
 
-first_year = gdp_df[gdp_df['Year'] == from_year]
-last_year = gdp_df[gdp_df['Year'] == to_year]
+# Section 2: 연습 문제
+st.header("2. 한 자리 수 곱셈 연습 문제 풀기")
 
-st.header(f'GDP in {to_year}', divider='gray')
+import random
 
-''
+if "num1" not in st.session_state:
+    st.session_state.num1 = random.randint(1, 9)
+if "num2" not in st.session_state:
+    st.session_state.num2 = random.randint(1, 9)
 
-cols = st.columns(4)
+num1 = st.session_state.num1
+num2 = st.session_state.num2
 
-for i, country in enumerate(selected_countries):
-    col = cols[i % len(cols)]
+st.subheader(f"문제: {num1} x {num2} = ?")
+user_answer = st.number_input("정답을 입력하세요", min_value=0, max_value=81, step=1)
 
-    with col:
-        first_gdp = first_year[first_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-        last_gdp = last_year[last_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
+if st.button("정답 확인"):
+    if user_answer == num1 * num2:
+        st.success("정답이에요! 잘했어요! 🎉")
+    else:
+        st.error(f"아쉬워요! 정답은 {num1 * num2} 입니다.")
 
-        if math.isnan(first_gdp):
-            growth = 'n/a'
-            delta_color = 'off'
-        else:
-            growth = f'{last_gdp / first_gdp:,.2f}x'
-            delta_color = 'normal'
+if st.button("새 문제 가져오기"):
+    st.session_state.num1 = random.randint(1, 9)
+    st.session_state.num2 = random.randint(1, 9)
+    st.rerun()
 
-        st.metric(
-            label=f'{country} GDP',
-            value=f'{last_gdp:,.0f}B',
-            delta=growth,
-            delta_color=delta_color
-        )
+
+# Section 3: 복습
+st.header("3. 마무리 복습")
+st.write("- 막대모형을 보며 곱셈이 '같은 수를 여러 번 더하는 것'이라는 점을 다시 한 번 떠올려보세요!\n- 연습 문제를 틀려도 괜찮아요. 계속 도전해보세요! 💪😄")
